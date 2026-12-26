@@ -31,8 +31,10 @@ input,select{display:block;width:100%;margin-top:.3rem;font:inherit;padding:.6re
 h3{margin:0 0 .3rem;font-size:1.05rem}.card ul,.card ol{padding-left:1.2rem;margin:.4rem 0}svg{width:100%;height:auto}
 @media(max-width:640px){.app{display:block}nav{flex-direction:row;flex-wrap:wrap;padding:.8rem}nav b{width:100%;margin:0 .4rem}main{padding:1rem}}
 textarea{display:block;width:100%;font:inherit;padding:.6rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}a{color:var(--accent)}</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0f3326"></head><body><div class="app">
-<nav><b>Pantry</b><button data-v="profile">My profile</button><button data-v="food">Make a recipe</button><button data-v="gain">Gain weight</button><button data-v="lose">Lose weight</button><button data-v="track">Progress</button><button data-v="shop">Shopping list</button><button data-v="set">Settings and help</button></nav>
+<nav><b>Pantry</b><button data-v="profile">My profile</button><button data-v="food">Make a recipe</button><button data-v="gain">Gain weight</button><button data-v="lose">Lose weight</button><button data-v="track">Progress</button><button data-v="shop">Shopping list</button><button data-v="saved">Saved recipes</button><button data-v="set">Settings and help</button></nav>
 <main>
+<section id="saved" hidden><h1>Saved recipes</h1><p>Numbered in the order you saved them. These work offline.</p><div class="cards" id="mine"></div><div class="card"><h3>Save your own recipe</h3><label>Name<input id="rn"></label><label>Ingredients, separated by commas<input id="ri"></label><label>Steps, one per line<textarea id="rs" rows="3"></textarea></label><button class="go" id="add">Save recipe</button></div>
+</section>
 <section id="set" hidden><h1>Settings and help</h1><p>The app works without a key. A free Gemini key adds AI recipes and meal plans.</p>
 <div class="card"><h3>Get your own key</h3><ol>
 <li>Open <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">Google AI Studio</a> and sign in. You must be 18 or older.</li>
@@ -49,18 +51,17 @@ textarea{display:block;width:100%;font:inherit;padding:.6rem;border:1px solid va
 <label>Sex<select id="sex"><option>Female</option><option>Male</option></select></label>
 <label>Activity<select id="act"><option value="1.2">Mostly sitting</option><option value="1.375">Light exercise</option><option value="1.55">Exercise 3 to 5 days a week</option></select></label>
 <label>State<select id="state"></select></label>
-<label>Diet<select id="diet"><option>Vegetarian</option><option>Non-vegetarian</option><option>Eggetarian</option><option>Vegan</option></select></label>
+<label>Diet<select id="diet"><option>Vegetarian</option><option>Non-vegetarian</option><option>Eggetarian</option><option>Vegan</option><option>All</option></select></label>
 <label>Allergies and dislikes<input id="avoid" placeholder="peanuts, brinjal"></label>
 </div><button class="go" id="clear">Delete my saved data</button></div></section>
 <section id="food" hidden>
 <h1>Make a recipe</h1><p>Dishes from your chosen state, using what you have.</p>
 <div class="card"><div class="grid">
 <label>Ingredients you have<input id="ing" placeholder="rice, tomatoes, onion"></label>
-<label>Time<select id="time"><option>20 minutes</option><option>40 minutes</option><option>1 hour or more</option></select></label>
+<label>Time<select id="time"><option>Any time</option><option>20 minutes</option><option>40 minutes</option><option>1 hour or more</option></select></label>
 </div><button class="go" id="cook">Suggest recipes</button></div>
-<div class="card"><label>Search saved and built-in recipes (works offline)<input id="q" placeholder="rice, dal, Kerala"></label><button class="go" id="web">Search on Google</button></div>
-<div class="card"><h3>Save your own recipe</h3><label>Name<input id="rn"></label><label>Ingredients, separated by commas<input id="ri"></label><label>Steps, one per line<textarea id="rs" rows="3"></textarea></label><button class="go" id="add">Save recipe</button></div>
-<div class="cards" id="found"></div><div class="res sum" id="out" aria-live="polite"></div><div class="cards" id="dishes"></div>
+<div class="res sum" id="out" aria-live="polite"></div><div class="cards" id="dishes"></div><div class="card"><label>Find recipes you like<input id="q" placeholder="chicken, egg, veg, rice"></label><button class="go" id="find">Search recipes</button> <button class="go" id="web">Search on Google</button></div>
+<div class="res sum" id="fmsg" aria-live="polite"></div><div class="cards" id="found"></div>
 </section>
 <section id="gain" hidden></section><section id="lose" hidden></section>
 <section id="track" hidden><h1>Progress</h1><p>Add your weight about once a week.</p><div class="card"><label>Today’s weight (kg)<input id="today" type="number"></label><button class="go" id="log">Save weight</button></div><div class="card" id="chart"></div></section>
@@ -83,10 +84,10 @@ const save=()=>{try{localStorage.setItem("pantry",JSON.stringify(D))}catch(e){}}
 for(const s of "Any state|Andhra Pradesh|Arunachal Pradesh|Assam|Bihar|Chhattisgarh|Goa|Gujarat|Haryana|Himachal Pradesh|Jharkhand|Karnataka|Kerala|Madhya Pradesh|Maharashtra|Manipur|Meghalaya|Mizoram|Nagaland|Odisha|Punjab|Rajasthan|Sikkim|Tamil Nadu|Telangana|Tripura|Uttar Pradesh|Uttarakhand|West Bengal|Delhi|Jammu and Kashmir|Ladakh|Puducherry".split("|"))$("state").add(new Option(s));
 for(const k of KEYS){if(D.p[k]!=null)$(k).value=D.p[k];$(k).oninput=()=>{D.p[k]=$(k).value;save()}}
 const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
-const show=v=>{for(const o of document.querySelectorAll("nav button"))o.setAttribute("aria-current",o.dataset.v===v);for(const s of document.querySelectorAll("section"))s.hidden=s.id!==v;if(v==="track")chart();if(v==="shop")shop()};
+const show=v=>{for(const o of document.querySelectorAll("nav button"))o.setAttribute("aria-current",o.dataset.v===v);for(const s of document.querySelectorAll("section"))s.hidden=s.id!==v;if(v==="track")chart();if(v==="shop")shop();if(v==="saved")mineList()};
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>show(b.dataset.v);
-const prefs=()=>`${$("state").value==="Any state"?"Indian":"traditional "+$("state").value} food. Diet: ${$("diet").value}. Never use these (allergies or dislikes): ${$("avoid").value||"none"}.`;
-const SHAPE=' Reply with JSON only: an array of {"meal":string,"name":string,"kcal":number,"serving":string,"ingredients":[string],"steps":[up to 5 short strings]}.';
+const prefs=()=>`${$("state").value==="Any state"?"Indian":"traditional "+$("state").value} food. Diet: ${$("diet").value==="All"?"no restriction, vegetarian and non-vegetarian are both fine":$("diet").value}. Never use these (allergies or dislikes): ${$("avoid").value||"none"}.`;
+const SHAPE=' Reply with JSON only: an array of {"meal":string,"name":string,"kcal":number,"minutes":number,"level":"Easy"|"Medium"|"Hard","serving":string,"ingredients":[string],"steps":[up to 5 short strings]}.';
 async function ask(prompt,msg,btn){
   btn.disabled=true;msg.textContent="Preparing…";
   try{
@@ -97,21 +98,25 @@ async function ask(prompt,msg,btn){
   }catch(e){msg.textContent=e.message||"Couldn’t get suggestions. Please try again."}
   finally{btn.disabled=false}
 }
-function cards(box,items,swap){
+const keep=d=>{D.saved=D.saved||[];if(!D.saved.some(x=>x.name===d.name)){D.saved.push({...d,meal:""});save()}};
+function cards(box,items,swap,mine){
   box.textContent="";
   (items||[]).forEach((d,i)=>{
     const c=el("div","",box);c.className="card";
-    el("h3",(d.meal?d.meal+": ":"")+d.name,c);el("div",`About ${d.kcal} kcal, ${d.serving}`,c).className="sum";
+    el("h3",(mine?(i+1)+". ":"")+(d.meal?d.meal+": ":"")+d.name,c);if(d.minutes||d.level)el("div",[d.level,d.minutes&&"about "+d.minutes+" min"].filter(Boolean).join(", "),c);el("div",`About ${d.kcal} kcal, ${d.serving}`,c).className="sum";
     el("b","Ingredients",c);const u=el("ul","",c);for(const x of d.ingredients||[])el("li",x,u);
     const o=el("ol","",c);for(const x of d.steps||[])el("li",x,o);
+    const k=el("button","",c);k.className="go";
+    if(mine){k.textContent="Remove";k.onclick=()=>{D.saved.splice(i,1);save();mineList()}}
+    else{const done=()=>{k.textContent="Saved ✓";k.disabled=true};k.textContent="Save recipe";if((D.saved||[]).some(x=>x.name===d.name))done();k.onclick=()=>{keep(d);done()}}
     if(swap){const b=el("button","Swap this meal",c);b.className="go";b.onclick=()=>swap(i,b)}
   });
 }
 $("cook").onclick=async()=>{
   const ing=$("ing").value.trim();
   if(!ing){$("out").textContent="Add at least one ingredient first.";return}
-  const r=await ask(`Suggest 3 dishes of ${prefs()} Use mainly: ${ing}. Time: ${$("time").value}. Leave "meal" empty. If the input is not food, return an empty array.`,$("out"),$("cook"));
-  if(r){D.food=r;D.saved=(D.saved||[]).concat(r).slice(-100);save();cards($("dishes"),r);search()}
+  const r=await ask(`Suggest 3 dishes of ${prefs()} Use mainly: ${ing}. Time: ${$("time").value==="Any time"?"no limit":$("time").value}. Leave "meal" empty. If the input is not food, return an empty array.`,$("out"),$("cook"));
+  if(r){D.food=r;save();cards($("dishes"),r)}
 };
 for(const mode of ["gain","lose"]){
   const gain=mode==="gain",box=$(mode);
@@ -171,27 +176,36 @@ $("clear").onclick=()=>{
 };
 const R=(name,state,serving,kcal,ing,steps)=>({name:name+" ("+state+")",serving,kcal,ingredients:ing.split(","),steps:steps.split("|")});
 const BASE=[
-R("Tomato pappu","Andhra Pradesh","1 bowl",180,"toor dal,tomato,green chilli,tamarind,mustard seeds","Pressure cook dal with tomato and chilli|Add tamarind and salt|Temper mustard seeds and pour over"),
-R("Lemon rice","Tamil Nadu","1 plate",320,"cooked rice,lemon,peanuts,curry leaves,turmeric","Fry peanuts and curry leaves|Add turmeric and rice|Switch off and add lemon"),
-R("Vegetable upma","Karnataka","1 plate",250,"semolina,onion,carrot,green chilli","Roast semolina|Fry vegetables|Add water, then stir in semolina"),
-R("Poha","Maharashtra","1 plate",270,"flattened rice,onion,peanuts,turmeric,lemon","Rinse poha|Fry peanuts and onion|Add turmeric and poha|Finish with lemon"),
-R("Moong dal chilla","Rajasthan","2 pieces",220,"moong dal,ginger,green chilli","Soak and grind dal|Spread on a hot pan|Cook both sides"),
-R("Egg curry","West Bengal","1 bowl",280,"egg,onion,tomato,potato","Boil eggs and potato|Cook onion and tomato with spices|Simmer everything together")];
-function search(){
-  const terms=$("q").value.toLowerCase().split(",").map(x=>x.trim()).filter(Boolean),no=$("avoid").value.toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
-  const diet=$("diet").value;
-  cards($("found"),BASE.concat(D.saved||[]).filter(d=>{const t=JSON.stringify(d).toLowerCase();return !no.some(x=>t.includes(x))&&!((diet==="Vegetarian"||diet==="Vegan")&&/\begg\b|chicken|fish|mutton|prawn/.test(t))&&terms.every(x=>t.includes(x))}));
+{...R("Tomato pappu","Andhra Pradesh","1 bowl",180,"toor dal,tomato,green chilli,tamarind,mustard seeds","Pressure cook dal with tomato and chilli|Add tamarind and salt|Temper mustard seeds and pour over"),minutes:35,level:"Medium"},
+{...R("Lemon rice","Tamil Nadu","1 plate",320,"cooked rice,lemon,peanuts,curry leaves,turmeric","Fry peanuts and curry leaves|Add turmeric and rice|Switch off and add lemon"),minutes:15,level:"Easy"},
+{...R("Vegetable upma","Karnataka","1 plate",250,"semolina,onion,carrot,green chilli","Roast semolina|Fry vegetables|Add water, then stir in semolina"),minutes:25,level:"Easy"},
+{...R("Poha","Maharashtra","1 plate",270,"flattened rice,onion,peanuts,turmeric,lemon","Rinse poha|Fry peanuts and onion|Add turmeric and poha|Finish with lemon"),minutes:20,level:"Easy"},
+{...R("Moong dal chilla","Rajasthan","2 pieces",220,"moong dal,ginger,green chilli","Soak and grind dal|Spread on a hot pan|Cook both sides"),minutes:30,level:"Medium"},
+{...R("Egg curry","West Bengal","1 bowl",280,"egg,onion,tomato,potato","Boil eggs and potato|Cook onion and tomato with spices|Simmer everything together"),minutes:40,level:"Medium"}];
+function local(){
+  const list=v=>v.toLowerCase().split(",").map(x=>x.trim()).filter(Boolean),terms=list($("q").value),no=list($("avoid").value),diet=$("diet").value;
+  return BASE.concat(D.saved||[]).filter(d=>{const t=JSON.stringify(d).toLowerCase();
+    return !no.some(x=>t.includes(x))&&!((diet==="Vegetarian"||diet==="Vegan")&&/\begg\b|chicken|fish|mutton|prawn/.test(t))&&terms.every(x=>t.includes(x))}).sort((a,b)=>(a.minutes||999)-(b.minutes||999));
 }
-$("q").oninput=search;
+$("find").onclick=async()=>{
+  const q=$("q").value.trim(),m=$("fmsg");$("found").textContent="";
+  if(!q){m.textContent="Type a word such as chicken, egg or veg.";return}
+  if(getKey()&&navigator.onLine){
+    const r=await ask(`Suggest 6 recipes matching "${q}" in ${prefs()} Order from basic to hard: 2 Easy, 2 Medium, 2 Hard, with realistic total minutes. If diet or allergies rule out the word, return an empty array.`,m,$("find"));
+    if(r)cards($("found"),r);return;
+  }
+  const r=local();cards($("found"),r);m.textContent=r.length?"Showing offline matches.":"No offline match. Add your key for AI results, or search on Google.";
+};
+const mineList=()=>{cards($("mine"),D.saved||[],null,true);if(!(D.saved||[]).length)el("p","Nothing saved yet.",$("mine"))};
 $("web").onclick=()=>window.open("https://www.google.com/search?q="+encodeURIComponent(`${$("q").value} recipe ${$("state").value==="Any state"?"Indian":$("state").value}`),"_blank","noopener");
 $("add").onclick=()=>{const name=$("rn").value.trim();if(!name)return;
   D.saved=(D.saved||[]).concat({name,serving:"1 serving",kcal:"unknown",ingredients:$("ri").value.split(",").map(x=>x.trim()).filter(Boolean),steps:$("rs").value.split("\n").filter(Boolean)});
-  save();$("rn").value=$("ri").value=$("rs").value="";search()};
+  save();$("rn").value=$("ri").value=$("rs").value="";mineList()};
 $("test").onclick=async()=>{const k=$("key").value.trim(),m=$("status");if(!k)return m.textContent="Paste your key first.";
   m.textContent="Testing…";try{await gemini('Reply with JSON ["ok"]',k);localStorage.setItem("pantryKey",k);$("key").value="";m.textContent="Key saved. AI is on."}catch(e){m.textContent=e.message}};
 $("forget").onclick=()=>{try{localStorage.removeItem("pantryKey")}catch(e){}$("status").textContent="Key removed."};
 $("export").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:"application/json"}));a.download="pantry-backup.json";a.click()};
 $("restore").onchange=async e=>{try{const b=JSON.parse(await e.target.files[0].text());if(!b.p||!Array.isArray(b.log))throw 0;D=b;save();location.reload()}catch(x){$("status").textContent="That isn’t a Pantry backup."}};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
-cards($("dishes"),D.food);search();show(getKey()?"food":"set");
+show(getKey()?"food":"set");
 </script></body></html>
