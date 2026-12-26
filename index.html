@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pantry Recipe Suggester</title>
+<meta name="claude:search" content="A food dashboard with an AI recipe suggester and gain or lose weight planners, using dishes from a chosen Indian state. A clean green sidebar layout.">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#14231d;--mute:#5b6d65;--line:#dbe4df;--accent:#137a52;--on:#fff;--side:#0f3326;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1612;--card:#15231d;--ink:#e8f0ec;--mute:#9db1a7;--line:#2a3e35;--accent:#63d3a2;--on:#0d1612;--side:#08100d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1612;--card:#15231d;--ink:#e8f0ec;--mute:#9db1a7;--line:#2a3e35;--accent:#63d3a2;--on:#0d1612;--side:#08100d;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:13rem 1fr;min-height:100vh}
+nav{background:var(--side);color:#fff;padding:1.5rem .8rem;display:flex;flex-direction:column;gap:.4rem}
+nav b{font-size:1.2rem;font-weight:800;margin:0 .6rem 1.2rem}
+nav button{background:none;border:0;color:#fff;text-align:left;font:600 .95rem inherit;font-family:inherit;padding:.7rem;border-radius:8px;cursor:pointer}
+nav button[aria-current=true]{background:#1d5a42}
+main{padding:2rem;max-width:56rem;width:100%}
+h1{margin:0 0 .2rem;font-size:1.7rem;font-weight:800}
+p{color:var(--mute);margin:0 0 1.2rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.2rem;margin-bottom:1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.8rem}
+label{display:block;font-weight:600;font-size:.85rem}
+input,select{display:block;width:100%;margin-top:.3rem;font:inherit;padding:.6rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.go{margin-top:1rem;font:600 1rem inherit;font-family:inherit;padding:.7rem 1.4rem;border:0;border-radius:8px;background:var(--accent);color:var(--on);cursor:pointer}
+.go:disabled{opacity:.6}
+.res{white-space:pre-wrap}.res:empty{display:none}
+.sum{font-weight:800;color:var(--accent)}.sum:empty{display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin-bottom:1rem}.cards .card{margin:0}
+h3{margin:0 0 .3rem;font-size:1.05rem}.card ul,.card ol{padding-left:1.2rem;margin:.4rem 0}svg{width:100%;height:auto}
+@media(max-width:640px){.app{display:block}nav{flex-direction:row;flex-wrap:wrap;padding:.8rem}nav b{width:100%;margin:0 .4rem}main{padding:1rem}}
+textarea{display:block;width:100%;font:inherit;padding:.6rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}a{color:var(--accent)}</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0f3326"></head><body><div class="app">
+<nav><b>Pantry</b><button data-v="profile">My profile</button><button data-v="food">Make a recipe</button><button data-v="gain">Gain weight</button><button data-v="lose">Lose weight</button><button data-v="track">Progress</button><button data-v="shop">Shopping list</button><button data-v="set">Settings and help</button></nav>
+<main>
+<section id="set" hidden><h1>Settings and help</h1><p>The app works without a key. A free Gemini key adds AI recipes and meal plans.</p>
+<div class="card"><h3>Get your own key</h3><ol>
+<li>Open <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">Google AI Studio</a> and sign in. You must be 18 or older.</li>
+<li>Accept the terms if asked.</li><li>Tap <b>Create API key</b> and create a project if asked.</li>
+<li>Copy the key, return here, paste it and tap <b>Save and test</b>.</li></ol>
+<p>Free use has limits. If Google asks for billing, read carefully first, because a paid key can cost money. On the free tier, Google may use what you send and people may review it, so don’t type private details. Not for use in the EEA, Switzerland or the UK on the free tier. Never share your key; if it leaks, delete it in AI Studio.</p>
+<label>Your API key<input id="key" type="password" autocomplete="off"></label>
+<button class="go" id="test">Save and test</button> <button class="go" id="forget">Remove key</button><div id="status" class="sum" aria-live="polite"></div></div>
+<div class="card"><h3>Install on your phone</h3><p>Android (Chrome): menu ⋮, then Install app or Add to Home screen.<br>iPhone (Safari): Share, then Add to Home Screen.</p></div>
+<div class="card"><h3>Backup</h3><p>Your key is not included.</p><button class="go" id="export">Export backup</button><label>Restore a backup<input id="restore" type="file" accept=".json"></label></div></section>
+<section id="profile"><h1>My profile</h1><p>Saved only in this browser. It isn’t an account and won’t follow you to another device.</p>
+<div class="card"><div class="grid">
+<label>Name<input id="name"></label><label>Weight (kg)<input id="w" type="number"></label><label>Height (cm)<input id="h" type="number"></label><label>Age<input id="age" type="number"></label>
+<label>Sex<select id="sex"><option>Female</option><option>Male</option></select></label>
+<label>Activity<select id="act"><option value="1.2">Mostly sitting</option><option value="1.375">Light exercise</option><option value="1.55">Exercise 3 to 5 days a week</option></select></label>
+<label>State<select id="state"></select></label>
+<label>Diet<select id="diet"><option>Vegetarian</option><option>Non-vegetarian</option><option>Eggetarian</option><option>Vegan</option></select></label>
+<label>Allergies and dislikes<input id="avoid" placeholder="peanuts, brinjal"></label>
+</div><button class="go" id="clear">Delete my saved data</button></div></section>
+<section id="food" hidden>
+<h1>Make a recipe</h1><p>Dishes from your chosen state, using what you have.</p>
+<div class="card"><div class="grid">
+<label>Ingredients you have<input id="ing" placeholder="rice, tomatoes, onion"></label>
+<label>Time<select id="time"><option>20 minutes</option><option>40 minutes</option><option>1 hour or more</option></select></label>
+</div><button class="go" id="cook">Suggest recipes</button></div>
+<div class="card"><label>Search saved and built-in recipes (works offline)<input id="q" placeholder="rice, dal, Kerala"></label><button class="go" id="web">Search on Google</button></div>
+<div class="card"><h3>Save your own recipe</h3><label>Name<input id="rn"></label><label>Ingredients, separated by commas<input id="ri"></label><label>Steps, one per line<textarea id="rs" rows="3"></textarea></label><button class="go" id="add">Save recipe</button></div>
+<div class="cards" id="found"></div><div class="res sum" id="out" aria-live="polite"></div><div class="cards" id="dishes"></div>
+</section>
+<section id="gain" hidden></section><section id="lose" hidden></section>
+<section id="track" hidden><h1>Progress</h1><p>Add your weight about once a week.</p><div class="card"><label>Today’s weight (kg)<input id="today" type="number"></label><button class="go" id="log">Save weight</button></div><div class="card" id="chart"></div></section>
+<section id="shop" hidden><h1>Shopping list</h1><p>Built from your latest recipes and meal plan. Check labels for allergens.</p><div class="card" id="list"></div></section>
+</main></div>
+<script>
+const $=id=>document.getElementById(id);
+const getKey=()=>{try{return localStorage.getItem("pantryKey")||""}catch(e){return ""}};
+async function gemini(prompt,key=getKey()){
+  if(!navigator.onLine)throw Error("You’re offline. Saved recipes still work.");
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json"}})});
+  if(!r.ok)throw Error(r.status===429?"Your free limit is reached. Try again later.":[400,401,403].includes(r.status)?"Google rejected the request. Check your key in Settings.":"Google error "+r.status);
+  const j=await r.json();
+  return JSON.parse(j.candidates[0].content.parts.map(p=>p.text||"").join(""));
+}
+const KEYS=["name","w","h","age","sex","act","state","diet","avoid"];
+let D={p:{},food:[],gain:null,lose:null,log:[],got:{}};
+try{Object.assign(D,JSON.parse(localStorage.getItem("pantry")))}catch(e){}
+const save=()=>{try{localStorage.setItem("pantry",JSON.stringify(D))}catch(e){}};
+for(const s of "Any state|Andhra Pradesh|Arunachal Pradesh|Assam|Bihar|Chhattisgarh|Goa|Gujarat|Haryana|Himachal Pradesh|Jharkhand|Karnataka|Kerala|Madhya Pradesh|Maharashtra|Manipur|Meghalaya|Mizoram|Nagaland|Odisha|Punjab|Rajasthan|Sikkim|Tamil Nadu|Telangana|Tripura|Uttar Pradesh|Uttarakhand|West Bengal|Delhi|Jammu and Kashmir|Ladakh|Puducherry".split("|"))$("state").add(new Option(s));
+for(const k of KEYS){if(D.p[k]!=null)$(k).value=D.p[k];$(k).oninput=()=>{D.p[k]=$(k).value;save()}}
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+const show=v=>{for(const o of document.querySelectorAll("nav button"))o.setAttribute("aria-current",o.dataset.v===v);for(const s of document.querySelectorAll("section"))s.hidden=s.id!==v;if(v==="track")chart();if(v==="shop")shop()};
+for(const b of document.querySelectorAll("nav button"))b.onclick=()=>show(b.dataset.v);
+const prefs=()=>`${$("state").value==="Any state"?"Indian":"traditional "+$("state").value} food. Diet: ${$("diet").value}. Never use these (allergies or dislikes): ${$("avoid").value||"none"}.`;
+const SHAPE=' Reply with JSON only: an array of {"meal":string,"name":string,"kcal":number,"serving":string,"ingredients":[string],"steps":[up to 5 short strings]}.';
+async function ask(prompt,msg,btn){
+  btn.disabled=true;msg.textContent="Preparing…";
+  try{
+    if(!getKey()){msg.textContent="For AI ideas, add your key in Settings and help.";return}
+    const r=await gemini(prompt+SHAPE);
+    if(!Array.isArray(r)||!r.length)throw 0;
+    msg.textContent="";return r;
+  }catch(e){msg.textContent=e.message||"Couldn’t get suggestions. Please try again."}
+  finally{btn.disabled=false}
+}
+function cards(box,items,swap){
+  box.textContent="";
+  (items||[]).forEach((d,i)=>{
+    const c=el("div","",box);c.className="card";
+    el("h3",(d.meal?d.meal+": ":"")+d.name,c);el("div",`About ${d.kcal} kcal, ${d.serving}`,c).className="sum";
+    el("b","Ingredients",c);const u=el("ul","",c);for(const x of d.ingredients||[])el("li",x,u);
+    const o=el("ol","",c);for(const x of d.steps||[])el("li",x,o);
+    if(swap){const b=el("button","Swap this meal",c);b.className="go";b.onclick=()=>swap(i,b)}
+  });
+}
+$("cook").onclick=async()=>{
+  const ing=$("ing").value.trim();
+  if(!ing){$("out").textContent="Add at least one ingredient first.";return}
+  const r=await ask(`Suggest 3 dishes of ${prefs()} Use mainly: ${ing}. Time: ${$("time").value}. Leave "meal" empty. If the input is not food, return an empty array.`,$("out"),$("cook"));
+  if(r){D.food=r;D.saved=(D.saved||[]).concat(r).slice(-100);save();cards($("dishes"),r);search()}
+};
+for(const mode of ["gain","lose"]){
+  const gain=mode==="gain",box=$(mode);
+  box.innerHTML=`<h1>${gain?"Gain":"Lose"} weight</h1><p>For adults. Not for pregnancy, breastfeeding, medical conditions or a past eating disorder; see a doctor or dietitian instead. Figures are estimates. Uses your profile details.</p>
+  <div class="card"><label>Kg to ${mode}<input type="number"></label><button class="go">Make my plan</button></div><div class="card sum res"></div><div class="cards"></div>`;
+  const inp=box.querySelector("input"),btn=box.querySelector(".go"),sum=box.querySelector(".sum"),grid=box.querySelector(".cards");
+  const note=document.createElement("div");box.insertBefore(note,grid);
+  const render=()=>{const P=D[mode];if(!P)return;sum.textContent=P.text;
+    cards(grid,P.meals,async(i,b)=>{
+      const old=P.meals[i],r=await ask(`Give 1 different ${old.meal} of about ${old.kcal} kcal, ${prefs()} Not ${old.name}.`,note,b);
+      if(r){P.meals[i]=r[0];save();render()}
+    })};
+  render();
+  btn.onclick=async()=>{
+    const n=k=>+$(k).value,w=n("w"),h=n("h"),age=n("age"),kg=+inp.value,male=$("sex").value==="Male";
+    grid.textContent="";const stop=t=>{sum.textContent=t;D[mode]=null;save()};
+    if(!(w>=30&&w<=250&&h>=120&&h<=230&&age>0&&kg>0))return stop("Fill in your weight, height and age in My profile, and the kg here.");
+    if(age<18||age>80)return stop("This planner is only for ages 18 to 80. Please ask a doctor or dietitian.");
+    const goal=gain?w+kg:w-kg,bmi=goal/(h/100)**2;
+    if(!gain&&bmi<18.5)return stop("That goal would make you underweight for your height, so no plan is given. Please speak to a doctor.");
+    if(gain&&bmi>27.5)return stop("That goal is above a healthy range for your height. Try a smaller number or ask a doctor.");
+    const daily=(10*w+6.25*h-5*age+(male?5:-161))*n("act");
+    const target=Math.round((gain?daily+350:Math.max(daily-Math.min(500,daily*.2),male?1500:1200))/10)*10;
+    const diff=gain?target-daily:daily-target;
+    if(diff<100)return stop("Cutting food further isn’t advisable for you. Please ask a dietitian.");
+    const text=`About ${target} kcal a day. Reaching ${goal} kg may take roughly ${(kg*7700/diff/30.4).toFixed(1)} months. Real progress varies.`;
+    D[mode]={text,goal,meals:[]};D.last=mode;save();render();
+    const r=await ask(`Make a one-day meal plan (Breakfast, Lunch, Snack, Dinner) totalling about ${target} kcal for an adult who wants to ${mode} weight gradually, ${prefs()} No supplements or fasting.`,note,btn);
+    if(r){D[mode].meals=r;save();render()}
+  };
+}
+function chart(){
+  const c=$("chart"),L=D.log;c.textContent="";
+  if(!L.length)return el("p","No entries yet. Save your first weight above.",c);
+  const goal=D[D.last]?.goal,v=L.map(x=>x.w).concat(goal||[]),lo=Math.min(...v)-1,hi=Math.max(...v)+1;
+  const X=i=>10+(L.length>1?i/(L.length-1):.5)*380,Y=w=>140-(w-lo)/(hi-lo)*130;
+  c.innerHTML=`<svg viewBox="0 0 400 150" role="img" aria-label="Weight over time">${goal?`<line x1="0" x2="400" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--mute)" stroke-dasharray="6"/>`:""}<polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${L.map((x,i)=>X(i)+","+Y(+x.w)).join(" ")}"/>${L.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(+x.w)}" r="4" fill="var(--accent)"/>`).join("")}</svg>`;
+  for(const x of L.slice(-6))el("div",`${x.d}: ${+x.w} kg`,c);
+  if(goal)el("p",`Dashed line: goal of ${goal} kg`,c);
+}
+$("log").onclick=()=>{
+  const w=+$("today").value,d=new Date().toLocaleDateString();
+  if(!(w>=30&&w<=250))return;
+  D.log=D.log.filter(x=>x.d!==d).concat({d,w});save();chart();
+};
+function shop(){
+  const box=$("list");box.textContent="";
+  const items=[...new Set([...D.food,...(D[D.last]?.meals||[])].flatMap(d=>d.ingredients||[]))];
+  if(!items.length)return el("p","Make a recipe or a meal plan first.",box);
+  for(const x of items){const l=el("label","",box),c=el("input","",l);c.type="checkbox";c.style.cssText="display:inline;width:auto;margin-right:.6rem";c.checked=!!D.got[x];c.onchange=()=>{D.got[x]=c.checked;save()};l.append(x)}
+}
+let armed=false;
+$("clear").onclick=()=>{
+  if(!armed){armed=true;$("clear").textContent="Press again to delete";return}
+  try{localStorage.removeItem("pantry");localStorage.removeItem("pantryKey")}catch(e){}
+  location.reload();
+};
+const R=(name,state,serving,kcal,ing,steps)=>({name:name+" ("+state+")",serving,kcal,ingredients:ing.split(","),steps:steps.split("|")});
+const BASE=[
+R("Tomato pappu","Andhra Pradesh","1 bowl",180,"toor dal,tomato,green chilli,tamarind,mustard seeds","Pressure cook dal with tomato and chilli|Add tamarind and salt|Temper mustard seeds and pour over"),
+R("Lemon rice","Tamil Nadu","1 plate",320,"cooked rice,lemon,peanuts,curry leaves,turmeric","Fry peanuts and curry leaves|Add turmeric and rice|Switch off and add lemon"),
+R("Vegetable upma","Karnataka","1 plate",250,"semolina,onion,carrot,green chilli","Roast semolina|Fry vegetables|Add water, then stir in semolina"),
+R("Poha","Maharashtra","1 plate",270,"flattened rice,onion,peanuts,turmeric,lemon","Rinse poha|Fry peanuts and onion|Add turmeric and poha|Finish with lemon"),
+R("Moong dal chilla","Rajasthan","2 pieces",220,"moong dal,ginger,green chilli","Soak and grind dal|Spread on a hot pan|Cook both sides"),
+R("Egg curry","West Bengal","1 bowl",280,"egg,onion,tomato,potato","Boil eggs and potato|Cook onion and tomato with spices|Simmer everything together")];
+function search(){
+  const terms=$("q").value.toLowerCase().split(",").map(x=>x.trim()).filter(Boolean),no=$("avoid").value.toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
+  const diet=$("diet").value;
+  cards($("found"),BASE.concat(D.saved||[]).filter(d=>{const t=JSON.stringify(d).toLowerCase();return !no.some(x=>t.includes(x))&&!((diet==="Vegetarian"||diet==="Vegan")&&/\begg\b|chicken|fish|mutton|prawn/.test(t))&&terms.every(x=>t.includes(x))}));
+}
+$("q").oninput=search;
+$("web").onclick=()=>window.open("https://www.google.com/search?q="+encodeURIComponent(`${$("q").value} recipe ${$("state").value==="Any state"?"Indian":$("state").value}`),"_blank","noopener");
+$("add").onclick=()=>{const name=$("rn").value.trim();if(!name)return;
+  D.saved=(D.saved||[]).concat({name,serving:"1 serving",kcal:"unknown",ingredients:$("ri").value.split(",").map(x=>x.trim()).filter(Boolean),steps:$("rs").value.split("\n").filter(Boolean)});
+  save();$("rn").value=$("ri").value=$("rs").value="";search()};
+$("test").onclick=async()=>{const k=$("key").value.trim(),m=$("status");if(!k)return m.textContent="Paste your key first.";
+  m.textContent="Testing…";try{await gemini('Reply with JSON ["ok"]',k);localStorage.setItem("pantryKey",k);$("key").value="";m.textContent="Key saved. AI is on."}catch(e){m.textContent=e.message}};
+$("forget").onclick=()=>{try{localStorage.removeItem("pantryKey")}catch(e){}$("status").textContent="Key removed."};
+$("export").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:"application/json"}));a.download="pantry-backup.json";a.click()};
+$("restore").onchange=async e=>{try{const b=JSON.parse(await e.target.files[0].text());if(!b.p||!Array.isArray(b.log))throw 0;D=b;save();location.reload()}catch(x){$("status").textContent="That isn’t a Pantry backup."}};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+cards($("dishes"),D.food);search();show(getKey()?"food":"set");
+</script></body></html>
